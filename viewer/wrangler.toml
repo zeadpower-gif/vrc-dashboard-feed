@@ -1,0 +1,20 @@
+name = "booth-db-viewer"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# public/ を静的配信し、/api/* だけ worker.js に回す
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# 収集（collect.py）と同じ D1。ID は GitHub の Secrets の CF_D1_DATABASE_ID と同じ値
+[[d1_databases]]
+binding = "DB"
+database_name = "booth-sale"   # SETUP.md で付けた名前（wrangler d1 list で確認）
+database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+[vars]
+SALE_DAYS = "30"        # この日数の最高値と比べる（fetch.py と同じ）
+SALE_MIN_PCT = "15"     # この割合以上安ければ「セール中」（config.json の drop_min_pct と同じ）
+PINNED_AVATARS = "はるか,彼方,悠莉,マリシア"   # アバター選択の先頭に固定
