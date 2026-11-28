@@ -12,7 +12,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "booth-sale"   # SETUP.md で付けた名前（wrangler d1 list で確認）
-database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+database_id = "d00992fd-983c-4cf6-978a-7cc2e0820898"
 
 [vars]
 SALE_DAYS = "30"        # この日数の最高値と比べる（fetch.py と同じ）
