@@ -383,14 +383,15 @@ def main():
     shown = booth[: S["slots"]]
     if shown:
         feed["atlas"] = build_atlas(shown)
-    feed["booth"] = [{k: v for k, v in it.items() if k not in ("thumb", "id", "q", "l")} for it in shown]
+    feed["booth"] = [{k: v for k, v in it.items() if k not in ("thumb", "q", "l")} for it in shown]
 
     # 前のパネル（ジャンル別タブ）用。新しいパネルでは使わない
     vrc = {g: [] for g in GENRES}
     for it in booth:
         if len(vrc[it["g"]]) < n * 2:
             vrc[it["g"]].append({"t": it["t"][:60], "s": it["s"], "p": it["p"], "k": it["k"], "sum": it["sum"],
-                                 "m": it["m"], "q": it["q"], "l": it["l"]})
+                                 "m": it["m"], "q": it["q"], "l": it["l"],
+                                 "id": it["id"], "img": it["thumb"]})   # 壁紙用：商品ページとサムネイル（タイル画像に入らない分）
     vrc["news"] = news[:n]
     feed["vrc"] = vrc
 
