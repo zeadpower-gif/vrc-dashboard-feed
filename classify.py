@@ -67,7 +67,9 @@ PROMPT = (
     "- avatars: 商品名や説明で「対応」とされているアバター名をすべて。【〇〇対応】【〇体対応】の中身や「対応アバター：」の"
     "一覧を読む。名前は書かれている通りの基本の名前にし、くん・ちゃん・様などは外す（例：「はるかくん」→「はるか」）。"
     "英語表記が併記されていれば日本語の方だけ。アバター本体の商品はそのアバター自身の名前を入れる。"
-    "対応アバターが書かれていなければ空の配列\n"
+    "対応アバターが書かれていなければ空の配列。desc は説明の先頭と「バリエーション:」「対応欄:」「名前の前後:」の抜粋を"
+    "つないだもの。バリエーション名がアバター名なら対応に含める。「はるかに」「はるか彼方」のような普通の言葉は"
+    "アバター名として数えない\n"
     "- fit: 衣装・靴・下着・アクセサリーなど体に合わせるものは body、髪型・メイク・顔や目のテクスチャ・表情など頭に"
     "合わせるものは head、それ以外（アバター本体・ワールド・ギミックなど）は other\n")
 
@@ -92,7 +94,7 @@ def ask(items):
     content = []
     for it in items:
         info = {"id": it["id"], "title": it["name"], "shop": it["shop"], "category": it["category"],
-                "price": it.get("price"), "likes": it["likes"], "images": it["nimg"], "desc": (it["descr"] or "")[:300]}
+                "price": it.get("price"), "likes": it["likes"], "images": it["nimg"], "desc": (it["descr"] or "")[:1100]}
         content.append({"type": "text", "text": json.dumps(info, ensure_ascii=False)})
         if not it["adult"]:                     # 成人向けの画像は送らない
             im = thumb(it["thumb_url"])
@@ -100,7 +102,7 @@ def ask(items):
                 content.append({"type": "text", "text": f"↑ id={it['id']} のサムネイル："})
                 content.append(im)
     content.append({"type": "text", "text": PROMPT})
-    body = {"model": A["model"], "max_tokens": 4000, "tools": [TOOL],
+    body = {"model": A["model"], "max_tokens": 8000, "tools": [TOOL],
             "tool_choice": {"type": "tool", "name": "record_items"},
             "messages": [{"role": "user", "content": content}]}
     # キーは貼った時の改行・空白を消して使う

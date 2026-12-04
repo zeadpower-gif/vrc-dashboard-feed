@@ -323,6 +323,63 @@ def build_atlas(items):
     return {"cols": cols, "rows": rows}
 
 
+# ───────────────────────── 壁紙用：はるか・彼方素体の対応品（衣装・メイク・髪型） ─────────────────────────
+HAIR_RE = re.compile(r"髪|ヘア(?!ピン|アクセ|バンド|クリップ)|hair(?![\s-]*(pin|band|clip|acc))|ウィッグ|wig\b", re.I)
+MAKE_RE = re.compile(r"メイク|make[\s-]?up|瞳|眼テク|アイテクスチャ|eye[\s-]?texture|アイライン|アイシャドウ|リップ|チーク|まつ[毛げ]|化粧|コスメ", re.I)
+WEAR_EACH = 12    # 評価・人気・新着のそれぞれ上位何件を入れるか
+
+
+def pick_wear(now_m):
+    """衣装（体に合わせるもの）は はるか か 彼方 対応、メイク・髪型（頭に合わせるもの）は はるか 対応。
+    対応の判定は notify.py（Discord の通知）と同じ。D1 の設定がなければ None"""
+    if not os.environ.get("CF_API_TOKEN", "").strip():
+        return None
+    from db import D1
+    from notify import hit_targets
+    db = D1()
+    rows = db.q(
+        "SELECT i.id, i.name, i.shop, i.thumb_url, i.price_varies, i.first_seen, i.likes, i.descr, "
+        "ai.q, ai.sum, ai.avatars, ai.fit, ai.kind, "
+        "(SELECT price FROM prices p WHERE p.item_id = i.id ORDER BY seen_at DESC LIMIT 1) AS price "
+        "FROM items i JOIN ai ON ai.item_id = i.id "
+        "WHERE i.adult = 0 AND ai.q >= ? AND ai.fit IN ('body','head') "
+        "AND (ai.avatars LIKE '%はるか%' OR ai.avatars LIKE '%Haruka%' OR ai.avatars LIKE '%彼方%' "
+        "OR ai.avatars LIKE '%Kanata%' OR i.descr LIKE '%items/8591283%')",     # 過去分も出すので期間では絞らない
+        [S["min_quality"]])
+    cats = {"outfit": [], "makeup": [], "hair": []}
+    for r in rows:
+        if r["price"] is None:
+            continue
+        names = {t["name"] for t in hit_targets(json.loads(r["avatars"] or "[]"), r["descr"])}
+        if r["fit"] == "body":
+            if not names & {"はるか", "彼方"}:
+                continue
+            cat = "outfit"
+        else:
+            if "はるか" not in names:
+                continue
+            text = f"{r['name']} {r['sum']}"
+            if HAIR_RE.search(text):
+                cat = "hair"
+            elif MAKE_RE.search(text):
+                cat = "makeup"
+            else:
+                continue
+        cats[cat].append({"t": clean(r["name"])[:60], "s": clean(r["shop"])[:30],
+                          "p": yen(r["price"]) + ("〜" if r["price_varies"] else ""),
+                          "k": "SALE" if r["kind"] == "sale" else "NEW", "m": r["first_seen"],
+                          "q": r["q"], "l": r["likes"] or 0, "id": r["id"], "img": r["thumb_url"] or ""})
+    out = {}
+    for cat, items in cats.items():
+        keep = {}
+        for key in ("q", "l", "m"):
+            for it in sorted(items, key=lambda x: (-x[key], -x["m"]))[:WEAR_EACH]:
+                keep[it["id"]] = it
+        out[cat] = list(keep.values())
+        log("wear", cat, f"{len(items)} 件 → {len(keep)} 件")
+    return out
+
+
 # ───────────────────────── まとめ ─────────────────────────
 def main():
     now = datetime.now(timezone.utc)
@@ -394,6 +451,14 @@ def main():
                                  "id": it["id"], "img": it["thumb"]})   # 壁紙用：商品ページとサムネイル（タイル画像に入らない分）
     vrc["news"] = news[:n]
     feed["vrc"] = vrc
+
+    try:
+        wear = pick_wear(now_m)
+    except Exception as e:
+        log("wear：D1 から読めませんでした", e)
+        wear = None
+    if wear is not None:
+        feed["wear"] = wear
 
     json.dump(feed, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     log("wrote", OUT, os.path.getsize(OUT), "bytes")

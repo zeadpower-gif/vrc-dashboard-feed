@@ -78,6 +78,9 @@
     ],
     "sale_max_pages": 2,
     "details_per_run": 150,
+    "back_words": ["はるか", "彼方", "悠莉"],
+    "back_pages_per_run": 3,
+    "back_details_per_run": 60,
     "page_wait": 2,
     "item_wait": 1
   },
