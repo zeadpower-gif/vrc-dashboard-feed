@@ -26,8 +26,12 @@ GENRES = ["avatar", "outfit", "world", "gimmick"]
 
 CFG = json.load(open(os.path.join(ROOT, "config.json"), encoding="utf-8"))
 S = {"slots": 12, "cols": 4, "cell": 512, "days": 3, "min_quality": CFG.get("min_quality", 3),
-     "drop_min_pct": 15, "max_avatars": 3}
+     "drop_min_pct": 15, "max_avatars": 3,
+     "new_slots": 6}   # slots のうち新作に取っておく数（足りない側はもう片方で埋める）
 S.update(CFG.get("showcase", {}))
+
+# 0円の商品を「セール」とみなすのは、期間限定の無料配布などだけ（ずっと無料の物は新作扱い）
+FREE_SALE_RE = re.compile(r"期間限定|期間中|限定無料|まで無料|無料配布中|セール|sale|%\s*off|％\s*off", re.I)
 
 
 def log(*a):
@@ -256,7 +260,16 @@ def pick_booth(now_m):
         top = r["top"] or r["price"]
         off = round((1 - r["price"] / top) * 100) if top > 0 and r["price"] < top else 0
         is_new = r["src"] == "new" and r["first_seen"] >= since
-        if off >= S["drop_min_pct"] or (is_new and r["kind"] == "sale"):
+        if r["price"] == 0:
+            # 無料：前に値段が付いていても「100%OFF」とはしない。期間限定の無料配布だけセール
+            off = 0
+            if FREE_SALE_RE.search(r["name"] or ""):
+                k = "SALE"
+            elif is_new:
+                k = "NEW"
+            else:
+                continue
+        elif off >= S["drop_min_pct"] or (is_new and r["kind"] == "sale"):
             k = "SALE"
         elif is_new:
             k = "NEW"
@@ -272,6 +285,19 @@ def pick_booth(now_m):
     out.sort(key=lambda x: (x["k"] != "SALE", -x["off"], -x["q"], -x["l"], -x["m"]))
     log(f"booth：候補 {len(out)} 件")
     return out
+
+
+def split_slots(booth):
+    """表示枠を新作とセールで分ける。セールが多くても新作が押し出されないようにする。
+    片方が足りなければ、余った枠はもう片方で埋める"""
+    slots = S["slots"]
+    sales = [it for it in booth if it["k"] == "SALE"]
+    news = [it for it in booth if it["k"] == "NEW"]
+    n_new = min(len(news), S["new_slots"], slots)
+    n_sale = min(len(sales), slots - n_new)
+    n_new = min(len(news), slots - n_sale)
+    log(f"booth：表示 セール {n_sale} 件・新作 {n_new} 件（候補 セール {len(sales)}・新作 {len(news)}）")
+    return sales[:n_sale] + news[:n_new]
 
 
 def big_candidates(url):
@@ -437,7 +463,7 @@ def main():
     except Exception as e:
         log("booth：D1 から読めませんでした", e)
         booth = []
-    shown = booth[: S["slots"]]
+    shown = split_slots(booth)
     if shown:
         feed["atlas"] = build_atlas(shown)
     feed["booth"] = [{k: v for k, v in it.items() if k not in ("thumb", "q", "l")} for it in shown]
