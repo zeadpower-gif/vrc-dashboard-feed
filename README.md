@@ -1,7 +1,7 @@
 # vrc-dashboard-feed
 
 コンテナハウスのダッシュボード用データ（天気・Yahoo!ニュース・VRChat の新作／セール・ニュース）を
-GitHub Actions が1時間ごとに集めて `docs/feed.json` に書き出します。GitHub Pages で公開して、ワールドから読み込みます。
+GitHub Actions が1時間ごとに集めて（起動は Cloudflare の Cron から。`cron/README.md` 参照） `docs/feed.json` に書き出します。GitHub Pages で公開して、ワールドから読み込みます。
 
 ## はじめにやること
 1. GitHub で新しいリポジトリ `vrc-dashboard-feed` を作る（Public）。このフォルダの中身を全部アップロード

@@ -1,7 +1,9 @@
 name: update-feed
 on:
+  # 毎時の起動は Cloudflare Worker（cron/）が workflow_dispatch で行う。
+  # GitHub の schedule はよく遅れたり飛ばされたりするので、Worker が止まった時の予備として 3 時間ごとに残す
   schedule:
-    - cron: "17 * * * *"     # 1時間ごと（UTC）
+    - cron: "47 */3 * * *"
   workflow_dispatch:            # Actions の画面から手動でも動かせる
     inputs:
       collect_args:
@@ -24,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     env:
       CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
       CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
@@ -61,5 +63,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+      # deploy-pages はたまに「Fetching artifact metadata failed」で失敗するので、少し待ってもう一度だけ試す
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: wait before retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
