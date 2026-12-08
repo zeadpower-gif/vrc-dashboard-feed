@@ -55,6 +55,7 @@ jobs:
           DISCORD_WEBHOOK_HARUKA: ${{ secrets.DISCORD_WEBHOOK_HARUKA }}
           DISCORD_WEBHOOK_KANATA: ${{ secrets.DISCORD_WEBHOOK_KANATA }}
           DISCORD_WEBHOOK_MARYCIA: ${{ secrets.DISCORD_WEBHOOK_MARYCIA }}
+          DISCORD_WEBHOOK_KUUTA: ${{ secrets.DISCORD_WEBHOOK_KUUTA }}
       - name: fetch（feed.json とサムネイルのタイル画像を作る）
         run: python fetch.py
       - uses: actions/upload-pages-artifact@v3
