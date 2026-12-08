@@ -1,0 +1,22 @@
+name = "vrc-feed-cron"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# URL での公開はしない（Cron で動くだけ）
+workers_dev = false
+
+# 毎時 17 分（UTC）に GitHub Actions の update-feed を起動する
+# Cloudflare の Cron はほぼ時間どおりに動くので、GitHub の schedule のように飛ばされない
+[triggers]
+crons = ["17 * * * *"]
+
+[vars]
+GITHUB_OWNER = "zeadpower-gif"
+GITHUB_REPO = "vrc-dashboard-feed"
+WORKFLOW_FILE = "feed.yml"
+GITHUB_REF = "main"
+# 直近この分数以内に update-feed が動いていたら今回は起動しない（GitHub 側の schedule と重ならないように）
+SKIP_IF_RECENT_MIN = "40"
+
+# シークレット（wrangler secret put GITHUB_TOKEN で登録。ここには書かない）
+#   GITHUB_TOKEN … Fine-grained token。対象リポジトリ vrc-dashboard-feed、権限 Actions: Read and write
