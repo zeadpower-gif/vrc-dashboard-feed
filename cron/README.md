@@ -15,7 +15,16 @@ GitHub Actions の `schedule` は混雑時に遅れたり飛ばされたりし�
 4. Permissions → Repository permissions → **Actions：Read and write**（Metadata：Read-only は自動で付きます）
 5. Generate token → 表示された `github_pat_...` をコピー
 
-## 2. Worker をデプロイする
+## 2. Worker を作る（かんたん：Cloudflare の画面だけでやる方法）
+1. https://dash.cloudflare.com にログイン → 左メニュー「Workers & Pages」→「作成」→「Hello World から始める」
+2. 名前を `vrc-feed-cron` にして「デプロイ」
+3. 「コードを編集」→ 中身を全部消して `cron/worker.js` の中身を貼り付け →「デプロイ」
+4. Worker の「設定」→「変数とシークレット」→「追加」→ 種類「シークレット」、名前 `GITHUB_TOKEN`、値に手順 1 のトークン →「デプロイ」
+5. 同じ「設定」→「トリガーイベント」→「イベントを追加」→「Cron トリガー」→ Cron 式 `17 * * * *` →「追加」
+
+この方法なら手順 3（下）は不要です。
+
+## 2'. Worker をデプロイする（コマンドでやる方法）
 Node.js が入っている PC で、このリポジトリの `cron` フォルダに移動して実行します。
 
 ```sh
