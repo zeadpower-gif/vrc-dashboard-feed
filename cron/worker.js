@@ -20,7 +20,17 @@ export default {
   },
 };
 
-async function run(env) {
+// Cloudflare の画面に貼り付けて使う時に変数を設定しなくても動くよう、既定値を持っておく
+const DEFAULTS = {
+  GITHUB_OWNER: "zeadpower-gif",
+  GITHUB_REPO: "vrc-dashboard-feed",
+  WORKFLOW_FILE: "feed.yml",
+  GITHUB_REF: "main",
+  SKIP_IF_RECENT_MIN: "40",
+};
+
+async function run(rawEnv) {
+  const env = { ...DEFAULTS, ...rawEnv };
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN が登録されていません（wrangler secret put GITHUB_TOKEN）");
   const base = `${API}/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/actions/workflows/${env.WORKFLOW_FILE}`;
 
